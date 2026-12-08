@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /library
+Disallow: /login
+Disallow: /signup
+
+Sitemap: /sitemap.xml
