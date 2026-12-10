@@ -1,9 +1,8 @@
 import { Router } from 'express';
 import jwt from 'jsonwebtoken';
 import { User } from '../models/User.js';
-import { optionalAuth } from '../middleware/auth.js';
+import { optionalAuth, requireDatabase } from '../middleware/auth.js';
 import { asyncHandler } from '../lib/http.js';
-import { databaseReady } from '../db.js';
 import { config } from '../config.js';
 import { REFRESH_COOKIE, setAuthCookies } from '../lib/tokens.js';
 
@@ -11,10 +10,10 @@ export const meRouter = Router();
 
 meRouter.get(
   '/',
+  requireDatabase,
   optionalAuth,
   asyncHandler(async (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store');
-    if (!databaseReady()) return res.json({ user: null });
 
     let userId = req.userId;
 
@@ -27,7 +26,7 @@ meRouter.get(
           const payload = jwt.verify(refreshToken, config.jwtSecret);
           if (payload.type === 'refresh' && payload.sub) {
             userId = payload.sub;
-            setAuthCookies(res, userId);
+            setAuthCookies(res, userId, req);
           }
         } catch {
           /* fall through to signed-out */

@@ -2,7 +2,7 @@ import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import { config } from '../config.js';
 import { ACCESS_COOKIE } from '../lib/tokens.js';
-import { databaseReady } from '../db.js';
+import { databaseReady, ensureDatabase } from '../db.js';
 
 function readAccessPayload(req) {
   const token = req.cookies?.[ACCESS_COOKIE];
@@ -38,13 +38,21 @@ export function optionalAuth(req, _res, next) {
   next();
 }
 
-/** Reject DB-backed requests with a clear 503 instead of buffering forever. */
-export function requireDatabase(_req, res, next) {
-  if (!databaseReady() || mongoose.connection.readyState !== 1) {
-    return res.status(503).json({
-      error: 'The database is not available. Start MongoDB or check MONGO_URI, then try again.',
-      code: 'DB_UNAVAILABLE',
-    });
+/**
+ * Wait briefly for the database (cold start), then reject with a clear 503
+ * instead of buffering forever or crashing the serverless function.
+ */
+export async function requireDatabase(_req, res, next) {
+  if (databaseReady() && mongoose.connection.readyState === 1) return next();
+
+  try {
+    if (await ensureDatabase()) return next();
+  } catch {
+    // Fall through to the 503 below.
   }
-  return next();
+
+  return res.status(503).json({
+    error: 'The database is not available right now. Please try again in a moment.',
+    code: 'DB_UNAVAILABLE',
+  });
 }

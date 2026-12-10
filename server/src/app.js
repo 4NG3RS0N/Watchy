@@ -46,7 +46,18 @@ app.use(
     },
   })
 );
-app.use(cors({ origin: config.clientUrl, credentials: true }));
+app.use(
+  cors({
+    origin(origin, callback) {
+      // Same-origin requests (the normal case on Vercel) send no Origin header.
+      if (!origin) return callback(null, true);
+      const allowed = new Set([config.clientUrl.replace(/\/$/, '')]);
+      if (process.env.VERCEL_URL) allowed.add(`https://${process.env.VERCEL_URL}`);
+      return callback(null, allowed.has(origin.replace(/\/$/, '')));
+    },
+    credentials: true,
+  })
+);
 app.use(compression());
 app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());
@@ -120,3 +131,6 @@ app.use((error, _req, res, _next) => {
   if (!config.isProd) console.error('[watchy]', error);
   return sendError(res, 500, 'Something went wrong on our side. Please try again.', 'SERVER_ERROR');
 });
+
+// Vercel imports this file as a serverless handler (see ../../api/index.js).
+export default app;

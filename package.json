@@ -2,6 +2,7 @@
   "name": "watchy",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "Watchy - a cinematic movie and TV series discovery app",
   "workspaces": [
     "client",

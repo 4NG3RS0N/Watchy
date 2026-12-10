@@ -65,7 +65,7 @@ authRouter.post(
       throw error;
     }
 
-    setAuthCookies(res, user._id.toString());
+    setAuthCookies(res, user._id.toString(), req);
     return res.status(201).json({ user: user.toPublic() });
   })
 );
@@ -88,7 +88,7 @@ authRouter.post(
       return sendError(res, 401, 'Incorrect email or password.', 'INVALID_CREDENTIALS');
     }
 
-    setAuthCookies(res, user._id.toString());
+    setAuthCookies(res, user._id.toString(), req);
     return res.json({ user: user.toPublic() });
   })
 );
@@ -102,24 +102,24 @@ authRouter.post(
     try {
       payload = jwt.verify(token, config.jwtSecret);
     } catch {
-      clearAuthCookies(res);
+      clearAuthCookies(res, req);
       return sendError(res, 401, 'Your session has expired. Please sign in again.', 'INVALID_REFRESH');
     }
     if (payload.type !== 'refresh' || !payload.sub) {
-      clearAuthCookies(res);
+      clearAuthCookies(res, req);
       return sendError(res, 401, 'Your session has expired. Please sign in again.', 'INVALID_REFRESH');
     }
     const user = await User.findById(payload.sub);
     if (!user) {
-      clearAuthCookies(res);
+      clearAuthCookies(res, req);
       return sendError(res, 401, 'Account not found.', 'UNAUTHENTICATED');
     }
-    setAuthCookies(res, user._id.toString());
+    setAuthCookies(res, user._id.toString(), req);
     return res.json({ user: user.toPublic() });
   })
 );
 
-authRouter.post('/logout', (_req, res) => {
-  clearAuthCookies(res);
+authRouter.post('/logout', (req, res) => {
+  clearAuthCookies(res, req);
   return res.status(204).end();
 });
